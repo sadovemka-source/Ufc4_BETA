@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UFC 4 Lite - Premium Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&display=swap');
+
+        :root {
+            --bg: #0d0d12; --primary: #ff1e1e; --secondary: #1e90ff; --text: #ffffff;
+            --neon-red: 0 0 15px rgba(255,30,30,0.8); --neon-blue: 0 0 15px rgba(30,144,255,0.8);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; touch-action: none; }
+
+        body {
+            background-color: var(--bg); color: var(--text); font-family: 'Teko', sans-serif;
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+            height: 100vh; background: radial-gradient(circle at center, #1a1a24 0%, #000000 100%);
+        }
+
+        .container { width: 100%; max-width: 1000px; height: 100%; display: flex; flex-direction: column; position: relative; }
+
+        .screen {
+            display: none; flex-direction: column; width: 100%; height: 100%;
+            padding: 20px; position: absolute; top: 0; left: 0;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 10; overflow-y: auto;
+        }
+        .screen.active { display: flex; }
+
+        h2, h3 { text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* МЕНЮ */
+        #menuScreen { background: radial-gradient(circle at top, #2a0808 0%, #000 80%); justify-content: center; align-items: center; position: relative; overflow: hidden; padding: 0; }
+        .menu-grid { position: absolute; bottom: -20%; left: -50%; width: 200%; height: 60%; background-image: linear-gradient(rgba(255,30,30,0.3) 2px, transparent 2px), linear-gradient(90deg, rgba(255,30,30,0.3) 2px, transparent 2px); background-size: 60px 60px; transform: perspective(600px) rotateX(75deg); z-index: 0; }
+        .menu-content { z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .logo-title { font-size: 7rem; font-style: italic; font-weight: 700; margin-bottom: -15px; line-height: 1; background: linear-gradient(to bottom, #ffffff, #888888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 5px 15px rgba(255,0,0,0.6)); letter-spacing: 2px; }
+        .logo-sub { color: gold; letter-spacing: 10px; font-size: 1.8rem; margin-bottom: 50px; text-shadow: 0 0 10px gold; font-weight: 600;}
+
+        .menu-btn { background: linear-gradient(90deg, #ff1e1e, #8b0000); border: none; color: white; padding: 15px 40px; font-size: 2.2rem; font-family: inherit; font-style: italic; font-weight: bold; text-transform: uppercase; cursor: pointer; width: 90%; max-width: 400px; margin: 10px 0; transform: skewX(-15deg); transition: all 0.2s ease; box-shadow: 8px 8px 0px rgba(0,0,0,0.6); position: relative; overflow: hidden; }
+        .menu-btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 30%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); transform: skewX(20deg); transition: 0.5s; }
+        .menu-btn:hover { transform: skewX(-15deg) scale(1.05); box-shadow: 0 0 25px rgba(255,30,30,0.8); border-left: 5px solid white;}
+        .menu-btn:hover::before { left: 150%; }
+        .menu-btn-blue { background: linear-gradient(90deg, #1e90ff, #00008b); } .menu-btn-blue:hover { box-shadow: 0 0 25px rgba(30,144,255,0.8); border-left: 5px solid white;}
+        .menu-btn-dark { background: linear-gradient(90deg, #333, #111); font-size: 1.8rem;} .menu-btn-dark:hover { box-shadow: 0 0 20px #888; border-left: 5px solid white;}
+
+        .btn { background: rgba(255,255,255,0.05); border: 2px solid #fff; color: #fff; font-family: inherit; font-size: 1.5rem; padding: 12px; cursor: pointer; transition: 0.2s; text-transform: uppercase; font-weight: bold; width: 100%; max-width: 350px; margin: 8px auto; border-radius: 5px; text-shadow: 1px 1px 2px #000; }
+        .btn:hover { background: var(--primary); border-color: var(--primary); box-shadow: var(--neon-red); transform: scale(1.05); }
+
+        /* HUD ИГРЫ */
+        #gameScreen { padding: 0; background: transparent; z-index: 5; justify-content: space-between; overflow: hidden;}
+        .hud { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent); height: 70px; z-index: 10;}
+        .health-bar-container { width: 38%; height: 25px; background: #222; border: 2px solid #555; position: relative; border-radius: 4px; box-shadow: inset 0 0 10px #000; overflow: hidden;}
+        .health-bar { height: 100%; transition: width 0.1s linear; }
+        #hpLeft { background: linear-gradient(to right, #800000, var(--primary)); width: 100%; box-shadow: var(--neon-red); }
+        #hpRight { background: linear-gradient(to left, #000080, var(--secondary)); width: 100%; float: right; box-shadow: var(--neon-blue); }
+        .hud-center { text-align: center; width: 20%; line-height: 1; }
+        #roundDisplay { font-size: 1.3rem; color: #ddd; letter-spacing: 1px; }
+        #timer { font-size: 2.2rem; font-weight: bold; color: gold; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+
+        canvas { width: 100%; flex-grow: 1; max-height: 55vh; display: block; box-shadow: inset 0 -50px 80px rgba(0,0,0,0.9); }
+
+        /* Управление в игре */
+        .game-controls { display: flex; height: 180px; background: #0a0a0c; gap: 10px; padding: 10px; border-top: 2px solid #222; z-index: 10;}
+        .move-controls { width: 30%; display: flex; align-items: center; justify-content: space-around; background: #111; border-radius: 10px; border: 1px solid #333;}
+        .m-btn { width: 45%; height: 80px; background: linear-gradient(to bottom, #444, #222); border: 1px solid #555; border-radius: 8px; color: white; font-size: 2rem; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 0 #111; }
+        .m-btn:active { background: #555; transform: translateY(4px); box-shadow: 0 0 0 #111; }
+
+        .action-controls { width: 70%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .c-btn { background: linear-gradient(to bottom, #333, #1a1a1a); border: 1px solid #444; color: #eee; font-size: 1.2rem; font-family: inherit; font-weight: bold; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 4px 0 #111; }
+        .c-btn:active { background: #555; color: #fff; transform: translateY(4px); box-shadow: 0 0 0 #111; }
+        .c-btn span { font-size: 0.8rem; color: #888; margin-top: 2px; }
+        .btn-block { grid-column: span 2; background: linear-gradient(to right, #444, #222); height: 50px; }
+        .btn-takedown { background: linear-gradient(to bottom, #800000, #400000); border-color: red; color: gold;}
+
+        /* Списки и Карьера */
+        .tale-of-tape { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
+        .fighter-col { width: 45%; text-align: center; background: rgba(255,255,255,0.05); padding: 20px; border: 1px solid #444; border-radius: 10px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .stat-row { display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding: 8px 0; font-size: 1.4rem; }
+        .vs { font-size: 3rem; color: var(--primary); font-style: italic; text-shadow: var(--neon-red); }
+        .roster { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding: 10px; max-height: 60vh; overflow-y: auto;}
+        .fighter-card { background: linear-gradient(135deg, #222, #111); border: 2px solid #444; padding: 15px; width: calc(33% - 12px); text-align: center; cursor: pointer; min-width: 120px; border-radius: 8px; transition: 0.2s;}
+        .fighter-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+
+        #overlayMessage { position: absolute; top: 30%; left: 0; width: 100%; text-align: center; font-size: 5rem; color: #fff; font-style: italic; text-shadow: 0 0 20px red, 0 0 40px red; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 20; transform: scale(1.5); }
+        #overlayMessage.show { opacity: 1; transform: scale(1); }
+
+        /* ОВЕРЛЕИ БОРЬБЫ */
+        #takedownChoiceOverlay, #submissionMinigameOverlay {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 30; flex-direction: column; justify-content: center; align-items: center;
+        }
+        
+        /* Мини-игра Болевой */
+        .sub-track { width: 80%; max-width: 500px; height: 40px; background: #222; border: 2px solid #555; position: relative; border-radius: 20px; overflow: hidden; margin: 30px 0;}
+        .sub-ai-bar { position: absolute; top: 0; left: 40%; width: 20%; height: 100%; background: var(--secondary); transition: left 0.1s linear; }
+        .sub-pl-bar { position: absolute; top: 0; left: 40%; width: 25%; height: 100%; background: rgba(255, 30, 30, 0.7); border: 2px solid #ff1e1e; box-shadow: var(--neon-red); border-radius: 20px; }
+        .sub-stats { display: flex; justify-content: space-between; width: 80%; max-width: 500px; font-size: 2rem; }
+        .sub-controls { display: flex; gap: 40px; margin-top: 20px; }
+        .sub-btn { background: #333; color: white; border: 2px solid #555; width: 80px; height: 80px; font-size: 2.5rem; border-radius: 10px; display:flex; justify-content:center; align-items:center; cursor: pointer; }
+        .sub-btn:active { background: #555; }
+
+        @media (min-width: 768px) {
+            .game-controls { max-width: 900px; margin: 0 auto; height: 140px; }
+            canvas { max-height: 450px; border: 2px solid #222; border-radius: 10px; margin-top: 10px;}
+            .m-btn { height: 70px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="overlayMessage">FIGHT!</div>
+
+    <!-- ВЫБОР ПОСЛЕ БРОСКА -->
+    <div id="takedownChoiceOverlay">
+        <h1 style="color: gold; text-shadow: 0 0 20px gold;">ТЕЙКДАУН УСПЕШЕН!</h1>
+        <h2 style="margin-bottom: 30px;">Выберите действие:</h2>
+        <button class="btn" style="font-size: 2rem; padding: 20px; border-color: var(--primary);" onclick="chooseGroundAndPound()">👊 ГРАД УДАРОВ (Урон)</button>
+        <button class="btn btn-blue" style="font-size: 2rem; padding: 20px; margin-top: 20px;" onclick="chooseSubmission()">🦴 БОЛЕВОЙ ПРИЕМ (Победа)</button>
+    </div>
+
+    <!-- МИНИ-ИГРА БОЛЕВОЙ -->
+    <div id="submissionMinigameOverlay">
+        <h1 style="color: var(--primary);">СЛОМАЙ ЕМУ РУКУ!</h1>
+        <div style="font-size: 1.5rem; color: #ccc; text-align: center; max-width: 80%;">Удерживай красную зону на синей полоске противника!</div>
+        
+        <div class="sub-stats">
+            <div style="color: var(--primary);">Слом: <span id="subPlProgText">0%</span></div>
+            <div style="color: var(--secondary);">Побег: <span id="subAiProgText">0%</span></div>
+        </div>
+
+        <div class="sub-track">
+            <div class="sub-ai-bar" id="subAiBar"></div>
+            <div class="sub-pl-bar" id="subPlBar"></div>
+        </div>
+
+        <div class="sub-controls">
+            <button class="sub-btn" onpointerdown="subMoveDir=-1" onpointerup="subMoveDir=0" onpointerleave="subMoveDir=0">◀</button>
+            <button class="sub-btn" onpointerdown="subMoveDir=1" onpointerup="subMoveDir=0" onpointerleave="subMoveDir=0">▶</button>
+        </div>
+        <div style="margin-top:10px; color:#aaa;">(Или используйте стрелочки на клавиатуре)</div>
+    </div>
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div id="menuScreen" class="screen active">
+        <div class="menu-grid"></div>
+        <div class="menu-content">
+            <div class="logo-title">UFC 4</div>
+            <div class="logo-sub">LITE EDITION</div>
+            
+            <button class="menu-btn" onclick="showScreen('rosterScreen')">
+                <span style="transform: skewX(15deg); display:block;">Быстрый бой</span>
+            </button>
+            <button class="menu-btn menu-btn-blue" onclick="initCareerMenu()">
+                <span style="transform: skewX(15deg); display:block;">Карьера</span>
+            </button>
+            <button class="menu-btn menu-btn-dark" onclick="showScreen('controlsScreen')">
+                <span style="transform: skewX(15deg); display:block;">Управление</span>
+            </button>
+            <button class="menu-btn menu-btn-dark" id="audioToggle" onclick="toggleAudio()" style="margin-top: 20px;">
+                <span style="transform: skewX(15deg); display:block;">Звук: ВКЛ</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- УПРАВЛЕНИЕ -->
+    <div id="controlsScreen" class="screen">
+        <h2>Управление (Десктоп)</h2>
+        <div style="text-align: center; margin: 20px 0; font-size: 1.5rem; color: #ddd; line-height: 1.8;">
+            <b>Движение:</b> ⬅️ / ➡️ (Стрелки)<br><br>
+            <b style="color:var(--primary)">Атака:</b><br>
+            A - Джеб | S - Хук | D - Апперкот<br>
+            F - Лоу-кик | G - Хай-кик<br><br>
+            <b style="color:gold">Борьба:</b> W - Бросок в ноги (Тейкдаун)<br><br>
+            <b style="color:var(--secondary)">Защита:</b> H - Блок (Снижает урон на 90%)<br>
+        </div>
+        <button class="btn" onclick="showScreen('menuScreen')">Назад в меню</button>
+    </div>
+
+    <!-- ВЫБОР БОЙЦА -->
+    <div id="rosterScreen" class="screen">
+        <h2>Выбор бойца</h2>
+        <div style="text-align:center; color:gold; font-size: 1.5rem; margin-bottom: 10px;" id="rosterStatus">Игрок 1 (Левый угол)</div>
+        <div class="roster" id="rosterList"></div>
+        <button class="btn" style="margin-top:20px;" onclick="showScreen('menuScreen')">Назад в меню</button>
+    </div>
+
+    <!-- КАРЬЕРА -->
+    <div id="careerScreen" class="screen">
+        <h2>Режим Карьеры</h2>
+        <div id="careerSetup" style="display:none; text-align: center;">
+            <input type="text" id="cNameInput" value="Проспект" style="padding:10px; font-size:1.5rem; width:100%; max-width:350px; background:#222; color:#fff; border:1px solid #555; margin-bottom:10px; text-align:center;">
+            <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width: 400px; margin: 0 auto;">
+                <select id="cFlag" style="padding:10px; background:#222; color:#fff; font-size:1.2rem; width:48%;">
+                    <option value="🇷🇺">Россия 🇷🇺</option><option value="🇺🇸">США 🇺🇸</option><option value="🇧🇷">Бразилия 🇧🇷</option>
+                    <option value="🇬🇧">Англия 🇬🇧</option><option value="🇯🇵">Япония 🇯🇵</option><option value="🇲🇽">Мексика 🇲🇽</option>
+                </select>
+                <select id="cSkin" style="padding:10px; background:#222; color:#fff; font-size:1.2rem; width:48%;">
+                    <option value="#ffdfc4">Светлый</option><option value="#d2996c">Загорелый</option>
+                    <option value="#8d5524">Темный</option><option value="#3e2a1b">Очень темный</option>
+                </select>
+                <select id="cStyle" style="padding:10px; background:#222; color:#fff; font-size:1.2rem; width:100%;">
+                    <option value="Боксёр">Боксёр (Скор + Урон рук)</option>
+                    <option value="Кикбоксёр">Кикбоксёр (Мощные ноги)</option>
+                    <option value="Борец">Борец (Шанс броска 70% + ХП)</option>
+                </select>
+            </div>
+            <button class="btn btn-blue" style="margin-top:20px;" onclick="startCareer()">Создать бойца</button>
+            <button class="btn" onclick="showScreen('menuScreen')">Отмена</button>
+        </div>
+
+        <div id="careerHub" style="display:none; flex-direction:column; align-items:center;">
+            <h1 id="hubName" style="color:var(--secondary); margin-bottom: 5px;"></h1>
+            <div style="font-size: 1.5rem; color: #aaa; margin-bottom: 15px;"><span id="hubFlag"></span> | Рекорд: <span id="hubLevel"></span>-0 | Стиль: <span id="hubStyleText"></span></div>
+            
+            <div style="background:#111; padding: 20px; border-radius:10px; border:1px solid #333; width:100%; max-width:400px;">
+                <div style="font-size: 1.4rem; display:flex; justify-content:space-between;"><span>Здоровье:</span> <b id="hubHp" style="color:#2ecc71"></b></div>
+                <div style="font-size: 1.4rem; display:flex; justify-content:space-between;"><span>Сила удара:</span> <b id="hubStr" style="color:#e74c3c"></b></div>
+                <div style="font-size: 1.4rem; display:flex; justify-content:space-between;"><span>Скорость:</span> <b id="hubSpd" style="color:#f1c40f"></b></div>
+                
+                <div style="color: gold; margin-top: 15px; text-align:center; font-size:1.2rem;">Очки прокачки: <b id="hubPoints"></b></div>
+                <div style="display:flex; gap:10px; margin-top: 10px; justify-content:center;">
+                    <button class="btn" onclick="upgrade('hp')" style="padding:5px; font-size:1.2rem;">+ ХП</button>
+                    <button class="btn" onclick="upgrade('str')" style="padding:5px; font-size:1.2rem;">+ Сила</button>
+                    <button class="btn" onclick="upgrade('spd')" style="padding:5px; font-size:1.2rem;">+ Скор</button>
+                </div>
+            </div>
+
+            <h3 style="color:var(--primary); margin-top:20px;">Следующий соперник</h3>
+            <div id="hubOpponent" style="font-size: 1.8rem; margin-bottom: 15px;"></div>
+            <button class="btn btn-blue" onclick="startCareerFight()">ВЫЙТИ В ОКТАГОН</button>
+            <button class="btn" onclick="showScreen('menuScreen')">В Меню</button>
+        </div>
+    </div>
+
+    <!-- ПРЕ-ФАЙТ -->
+    <div id="preFightScreen" class="screen">
+        <h2>TALE OF THE TAPE</h2>
+        <div class="tale-of-tape">
+            <div class="fighter-col" id="pf1"></div>
+            <div class="vs">VS</div>
+            <div class="fighter-col" id="pf2"></div>
+        </div>
+        <button class="btn btn-blue" style="margin-top: 40px; font-size: 2rem;" onclick="beginMatch()">НАЧАТЬ БОЙ</button>
+    </div>
+
+    <!-- ИГРА -->
+    <div id="gameScreen" class="screen">
+        <div class="hud">
+            <div class="health-bar-container"><div class="health-bar" id="hpLeft"></div></div>
+            <div class="hud-center">
+                <div id="roundDisplay">Раунд 1/3</div>
+                <div id="timer">90</div>
+            </div>
+            <div class="health-bar-container"><div class="health-bar" id="hpRight"></div></div>
+        </div>
+
+        <canvas id="gameCanvas" width="1000" height="500"></canvas>
+
+        <div class="game-controls">
+            <div class="move-controls">
+                <button class="m-btn" onpointerdown="startMove(-1)" onpointerup="stopMove()" onpointerleave="stopMove()">◀</button>
+                <button class="m-btn" onpointerdown="startMove(1)" onpointerup="stopMove()" onpointerleave="stopMove()">▶</button>
+            </div>
+            <div class="action-controls">
+                <button class="c-btn" onpointerdown="playerAction('jab')">JAB <span>(A)</span></button>
+                <button class="c-btn" onpointerdown="playerAction('hook')">HOOK <span>(S)</span></button>
+                <button class="c-btn" onpointerdown="playerAction('uppercut')">UPPER <span>(D)</span></button>
+                <button class="c-btn" onpointerdown="playerAction('lowkick')">LOW-KICK <span>(F)</span></button>
+                <button class="c-btn" onpointerdown="playerAction('highkick')">HIGH-KICK <span>(G)</span></button>
+                <button class="c-btn btn-takedown" onpointerdown="playerTakedown()">БРОСОК <span>(W)</span></button>
+                <button class="c-btn btn-block" onpointerdown="playerAction('block')">BLOCK <span>(H)</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- РЕЗУЛЬТАТ -->
+    <div id="resultScreen" class="screen">
+        <h1 id="resultTitle" style="font-size: 5rem;">ПОБЕДА</h1>
+        <h2 id="resultMethod" style="color:gold; margin-bottom: 30px; font-size: 2rem;">Нокаутом</h2>
+        <button class="btn" id="resultBtn" onclick="showScreen('menuScreen')">Продолжить</button>
+    </div>
+
+</div>
+
+<script>
+    const STYLES = ["Боксёр", "Кикбоксёр", "Борец"];
+    const BASE_NAMES = ["Джонс", "Махачев", "Силва", "МакГрегор", "Адесанья", "Волкановски", "Оливейра", "Порье", "Гейджи", "Холлоуэй"];
+    const EMOJIS = ["🇺🇸", "🇷🇺", "🇧🇷", "🇮🇪", "🇳🇬", "🇦🇺", "🇧🇷", "🇺🇸", "🇺🇸", "🇺🇸"];
+    const SKINS = ["#ffdfc4", "#e0ac69", "#8d5524", "#3e2a1b"];
+    let fightersDB = [];
+    
+    for(let i=0; i<35; i++) {
+        let name = i < BASE_NAMES.length ? BASE_NAMES[i] : `Боец #${i+1}`;
+        let flag = i < EMOJIS.length ? EMOJIS[i] : ["🇲🇽","🇨🇦","🇬🇧","🇯🇵"][Math.floor(Math.random()*4)];
+        let style = STYLES[Math.floor(Math.random()*3)];
+        fightersDB.push({
+            id: i, name: name, flag: flag, style: style,
+            skinColor: SKINS[Math.floor(Math.random() * SKINS.length)],
+            hp: (style==='Борец'? 4000 : 3000) + Math.floor(Math.random() * 800), 
+            str: (style==='Кикбоксёр'? 25 : 20) + Math.floor(Math.random() * 10),
+            spd: (style==='Боксёр'? 20 : 15) + Math.floor(Math.random() * 5),
+            color: `hsl(${Math.random()*360}, 80%, 40%)`
+        });
+    }
+
+    let p1Select, p2Select, isCareerMode = false, careerData = null;
+
+    let audioCtx, audioEnabled = true;
+    function initAudio() { if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state === 'suspended') audioCtx.resume(); }
+    function toggleAudio() { 
+        audioEnabled = !audioEnabled; 
+        document.getElementById('audioToggle').innerHTML = `<span style="transform: skewX(15deg); display:block;">Звук: ${audioEnabled ? 'ВКЛ' : 'ВЫКЛ'}</span>`; 
+    }
+    function playSound(type) {
+        if(!audioEnabled || !audioCtx) return;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        const t = audioCtx.currentTime;
+        if(type === 'swish') { o.type = 'sine'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(80, t+0.1); g.gain.setValueAtTime(0.4, t); g.gain.linearRampToValueAtTime(0.01, t+0.1); o.start(t); o.stop(t+0.1); }
+        else if (type === 'hit') { o.type = 'square'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(30, t+0.15); g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0.01, t+0.15); o.start(t); o.stop(t+0.15); }
+        else if (type === 'block') { o.type = 'triangle'; o.frequency.setValueAtTime(400, t); g.gain.setValueAtTime(0.5, t); g.gain.linearRampToValueAtTime(0.01, t+0.1); o.start(t); o.stop(t+0.1); }
+        else if (type === 'break') { o.type = 'sawtooth'; o.frequency.setValueAtTime(100, t); o.frequency.exponentialRampToValueAtTime(20, t+0.3); g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0.01, t+0.3); o.start(t); o.stop(t+0.3); }
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'rosterScreen') renderRoster();
+        if(id === 'menuScreen') isCareerMode = false;
+        initAudio();
+    }
+
+    function renderRoster() {
+        p1Select = null; p2Select = null;
+        document.getElementById('rosterStatus').innerText = "Игрок 1 (Левый угол)";
+        document.getElementById('rosterStatus').style.color = "var(--primary)";
+        const list = document.getElementById('rosterList'); list.innerHTML = '';
+        fightersDB.forEach(f => {
+            const div = document.createElement('div'); div.className = 'fighter-card';
+            div.innerHTML = `<h3 style="margin-bottom:5px;">${f.flag} ${f.name}</h3>
+                             <div style="color:#aaa; font-size:1rem; margin-bottom:5px;">${f.style}</div>
+                             <div style="color:#2ecc71; font-weight:bold;">ХП: ${f.hp}</div>
+                             <div style="color:#e74c3c;">Сила: ${f.str}</div>
+                             <div style="color:#f1c40f;">Скор: ${f.spd}</div>`;
+            div.onclick = () => {
+                if(!p1Select) { p1Select = f; div.style.borderColor = 'var(--primary)'; document.getElementById('rosterStatus').innerText = "Игрок 2 (Правый угол)"; document.getElementById('rosterStatus').style.color = "var(--secondary)"; }
+                else if (!p2Select && f !== p1Select) { p2Select = f; setupPreFight(p1Select, p2Select); }
+            };
+            list.appendChild(div);
+        });
+    }
+
+    function initCareerMenu() {
+        showScreen('careerScreen');
+        try { const d = localStorage.getItem('ufc4lite_career_v4'); if(d) careerData = JSON.parse(d); } catch(e){}
+        if(careerData) {
+            document.getElementById('careerSetup').style.display = 'none';
+            document.getElementById('careerHub').style.display = 'flex';
+            document.getElementById('hubName').innerText = careerData.name;
+            document.getElementById('hubFlag').innerText = careerData.flag;
+            document.getElementById('hubStyleText').innerText = careerData.style;
+            document.getElementById('hubHp').innerText = careerData.hp;
+            document.getElementById('hubStr').innerText = careerData.str;
+            document.getElementById('hubSpd').innerText = careerData.spd;
+            document.getElementById('hubPoints').innerText = careerData.points;
+            document.getElementById('hubLevel').innerText = careerData.level - 1; 
+            let opp = fightersDB[careerData.level % fightersDB.length];
+            document.getElementById('hubOpponent').innerText = `${opp.flag} ${opp.name} (${opp.style})`;
+        } else {
+            document.getElementById('careerSetup').style.display = 'block';
+            document.getElementById('careerHub').style.display = 'none';
+        }
+    }
+
+    function startCareer() {
+        let name = document.getElementById('cNameInput').value || "Проспект";
+        let flag = document.getElementById('cFlag').value;
+        let skinColor = document.getElementById('cSkin').value;
+        let style = document.getElementById('cStyle').value;
+        
+        let hp = 3000, str = 20, spd = 15;
+        if(style === 'Боксёр') { spd += 5; str += 2; } if(style === 'Кикбоксёр') str += 8; if(style === 'Борец') hp += 1000;
+        
+        careerData = { name, flag, skinColor, style, hp, str, spd, color: '#1e90ff', level: 1, points: 0 };
+        localStorage.setItem('ufc4lite_career_v4', JSON.stringify(careerData));
+        initCareerMenu();
+    }
+
+    function upgrade(stat) {
+        if(careerData.points > 0) {
+            careerData.points--;
+            if(stat==='hp') careerData.hp += 250; if(stat==='str') careerData.str += 3; if(stat==='spd') careerData.spd += 2;
+            localStorage.setItem('ufc4lite_career_v4', JSON.stringify(careerData));
+            initCareerMenu();
+        }
+    }
+
+    function startCareerFight() {
+        isCareerMode = true;
+        let oppBase = fightersDB[careerData.level % fightersDB.length];
+        let p2Data = { ...oppBase, hp: oppBase.hp + careerData.level*150, str: oppBase.str + careerData.level*2, spd: oppBase.spd + careerData.level };
+        setupPreFight(careerData, p2Data);
+    }
+
+    let matchP1, matchP2;
+    function setupPreFight(d1, d2) {
+        matchP1 = d1; matchP2 = d2;
+        showScreen('preFightScreen');
+        const render = (id, d, c) => {
+            document.getElementById(id).innerHTML = `
+                <h3 style="color:${c}; font-size:2.2rem;">${d.flag} ${d.name}</h3>
+                <div style="color:#aaa; font-size:1.2rem; margin-bottom: 10px;">${d.style}</div>
+                <div class="stat-row"><span>Здоровье</span><span style="color:#2ecc71">${d.hp}</span></div>
+                <div class="stat-row"><span>Сила</span><span style="color:#e74c3c">${d.str}</span></div>
+                <div class="stat-row"><span>Скорость</span><span style="color:#f1c40f">${d.spd}</span></div>
+            `;
+        };
+        render('pf1', d1, 'var(--primary)'); render('pf2', d2, 'var(--secondary)');
+    }
+
+    // --- ДВИЖОК ИГРЫ ---
+    const canvas = document.getElementById('gameCanvas'); const ctx = canvas.getContext('2d');
+    let gameLoopId, gameState = 'init', currentRound = 1, timeLeft = 90, lastTime = 0, particles = [];
+    let p1, p2, moveDir = 0, keys = { left: false, right: false };
+    let cameraShake = 0;
+
+    // Переменные мини-игры Болевой
+    let subPlPos = 40, subAiPos = 40, subPlProg = 0, subAiProg = 0, subAiTarget = 40, subMoveDir = 0;
+
+    const MOVES = {
+        'jab': { type: 'high', dmg: 1.2, range: 100, time: 20, reach: 20 },
+        'hook': { type: 'high', dmg: 2.2, range: 90, time: 35, reach: 15 },
+        'uppercut': { type: 'high', dmg: 3.5, range: 80, time: 45, reach: 10 },
+        'lowkick': { type: 'low', dmg: 2.0, range: 120, time: 30, reach: 30 },
+        'highkick': { type: 'high', dmg: 4.0, range: 130, time: 50, reach: 40 }
+    };
+
+    class Fighter {
+        constructor(x, side, data) {
+            this.x = x; this.y = 380; this.side = side; this.data = data;
+            this.maxHp = data.hp; this.hp = data.hp; this.str = data.str; this.spd = data.spd;
+            this.skinColor = data.skinColor; this.shortsColor = data.color;
+            this.gloveColor = side === 1 ? '#1e90ff' : '#ff1e1e';
+            this.state = 'idle'; this.animTimer = 0; this.animMax = 0; this.currentAttack = null; this.hitDetected = false;
+            this.offsetX = 0; this.hitsLanded = 0;
+        }
+
+        update() {
+            this.offsetX += (0 - this.offsetX) * 0.15;
+            if(this.state === 'attack' || this.state === 'hurt' || this.state === 'block') {
+                this.animTimer--;
+                
+                let halfAnim = Math.floor(this.animMax / 2);
+                if(this.state === 'attack' && !this.hitDetected && this.animTimer <= halfAnim) {
+                    checkHit(this);
+                }
+                
+                if(this.animTimer <= 0) this.state = this.hp <= 0 ? 'ko' : 'idle';
+            }
+        }
+
+        draw(ctx) {
+            ctx.save(); ctx.translate(this.x + this.offsetX, this.y); ctx.scale(this.side, 1);
+            if(this.state === 'hurt') ctx.translate(Math.random()*8-4, 0); 
+
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.beginPath(); ctx.ellipse(0, 0, 40, 10, 0, 0, Math.PI*2); ctx.fill();
+
+            let lean = 0, armF = 0, armB = 0.8, legF = -0.2, legB = 0.2;
+            let prog = this.animMax > 0 ? (this.animMax - this.animTimer) / this.animMax : 0;
+            let pingPong = Math.sin(prog * Math.PI);
+
+            if(this.state === 'idle') { lean = Math.sin(Date.now()/250)*0.03; armF = 0.6 + Math.sin(Date.now()/300)*0.1; } 
+            else if (this.state === 'block') { lean = -0.15; armF = 2.4; armB = 2.4; }
+            else if (this.state === 'hurt') { lean = -0.4; armF = -0.5; armB = -0.5; }
+            else if (this.state === 'ko') { lean = -1.5; ctx.translate(0, 80); }
+            else if (this.state === 'attack') {
+                lean = -0.15 * pingPong;
+                if(this.currentAttack === 'lowkick') { legF = -0.8 * pingPong; armF = 0.6; }
+                else if(this.currentAttack === 'highkick') { lean = -0.3 * pingPong; legF = -1.8 * pingPong; armF = 0.6; }
+                else { armF = ((this.currentAttack === 'uppercut') ? -2.2 : -1.5) * pingPong; }
+            }
+
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            let skinGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+            skinGrad.addColorStop(0, this.skinColor); skinGrad.addColorStop(1, darken(this.skinColor, 40));
+
+            drawMuscleLimb(ctx, 0, -80, -15, 0, legB, 22, darken(this.skinColor, 30));
+            drawArm(ctx, 0, -160, 20, -100, armB, darken(this.skinColor, 30), this.gloveColor);
+
+            ctx.save(); ctx.rotate(lean);
+            ctx.fillStyle = skinGrad; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-15, -165); ctx.quadraticCurveTo(-20, -120, -12, -80); ctx.lineTo(12, -80); ctx.quadraticCurveTo(20, -120, 15, -165);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            
+            ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-12, -135); ctx.quadraticCurveTo(0, -125, 12, -135); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -130); ctx.lineTo(0, -80); ctx.stroke(); 
+
+            ctx.fillStyle = this.shortsColor;
+            ctx.beginPath();
+            ctx.moveTo(-13, -80); ctx.lineTo(-18, -40); ctx.lineTo(0, -35); ctx.lineTo(18, -40); ctx.lineTo(13, -80);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#111'; ctx.fillRect(-13, -85, 26, 10);
+            
+            let dmgRatio = 1 - (this.hp / this.maxHp);
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath(); ctx.moveTo(-12, -180); ctx.lineTo(-8, -160); ctx.lineTo(8, -160); ctx.lineTo(12, -180);
+            ctx.arc(0, -180, 14, 0, Math.PI, true); ctx.fill(); ctx.stroke();
+            
+            if(dmgRatio > 0.1) {
+                ctx.fillStyle = `rgba(139, 0, 0, ${dmgRatio})`;
+                ctx.beginPath(); ctx.arc(2, -170, 8, 0, Math.PI*2); ctx.fill();
+            }
+            ctx.fillStyle = this.state === 'ko' ? 'red' : '#fff';
+            ctx.fillRect(5, -182, 4, 3);
+
+            ctx.restore();
+
+            drawMuscleLimb(ctx, 0, -80, 15, 0, legF, 24, skinGrad);
+            drawArm(ctx, 0, -160, 25, -100, armF, skinGrad, this.gloveColor);
+
+            ctx.restore();
+        }
+
+        doAction(action) {
+            if(this.state !== 'idle') return;
+            if(action === 'block') { this.state = 'block'; this.animMax = 35; this.animTimer = 35; return; }
+            const move = MOVES[action];
+            if(move) {
+                this.state = 'attack'; this.currentAttack = action; this.hitDetected = false;
+                let time = Math.floor(move.time * (20 / this.spd)); 
+                this.animMax = time; this.animTimer = time;
+                playSound('swish');
+                this.offsetX = move.reach * this.side; 
+            }
+        }
+    }
+
+    // --- ЛОГИКА ТЕЙКДАУНА ---
+    function playerTakedown() {
+        if(gameState !== 'playing' || p1.state !== 'idle') return;
+        
+        let dist = Math.abs(p1.x - p2.x);
+        if(dist > 150) { showPopup("Слишком далеко!", "#ccc"); return; }
+
+        initAudio();
+        p1.offsetX = 60; // Прыжок в ноги
+        
+        let chance = p1.data.style === 'Борец' ? 0.70 : 0.20;
+        
+        if(Math.random() <= chance) {
+            // УСПЕХ
+            playSound('hit');
+            gameState = 'takedown_choice';
+            document.getElementById('takedownChoiceOverlay').style.display = 'flex';
+            p2.state = 'ko'; // Противник упал
+        } else {
+            // ПРОВАЛ
+            showPopup("ЗАЩИТА ОТ БРОСКА", "#ccc");
+            p1.state = 'attack'; p1.animMax = 40; p1.animTimer = 40; // Штраф анимации
+        }
+    }
+
+    function chooseGroundAndPound() {
+        document.getElementById('takedownChoiceOverlay').style.display = 'none';
+        
+        let dmg = p2.maxHp * 0.15; // 15% ХП урона
+        p2.hp -= dmg;
+        if(p2.hp < 0) p2.hp = 0;
+        
+        createParticles(p2.x, p2.y - 50, 'red', 80);
+        playSound('hit'); cameraShake = 25;
+        showPopup(`ГРАД УДАРОВ! -${Math.floor(dmg)}`, "var(--primary)");
+        
+        updateHUD();
+        
+        if(p2.hp === 0) {
+            endMatch('KO', p1);
+        } else {
+            // Поднимаем в стойку
+            setTimeout(() => {
+                p1.x = 250; p2.x = 750;
+                p1.state = 'idle'; p2.state = 'idle';
+                gameState = 'playing';
+            }, 1000);
+        }
+    }
+
+    function chooseSubmission() {
+        document.getElementById('takedownChoiceOverlay').style.display = 'none';
+        document.getElementById('submissionMinigameOverlay').style.display = 'flex';
+        gameState = 'submission';
+        subPlPos = 40; subAiPos = 40; subPlProg = 0; subAiProg = 0; subAiTarget = 40;
+    }
+
+    function drawMuscleLimb(ctx, sx, sy, ex, ey, ang, w, fill) {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
+        ctx.strokeStyle = '#111'; ctx.lineWidth = w; ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex, ey-sy); ctx.stroke();
+        ctx.strokeStyle = fill; ctx.lineWidth = w - 4;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex, ey-sy); ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawArm(ctx, sx, sy, ex, ey, ang, fill, gloveColor) {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 18; ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex, ey-sy); ctx.stroke();
+        ctx.strokeStyle = fill; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex, ey-sy); ctx.stroke();
+        ctx.fillStyle = gloveColor; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ex, ey-sy, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ddd'; ctx.fillRect(ex-6, ey-sy-15, 12, 8);
+        ctx.restore();
+    }
+
+    function darken(color, percent) {
+        if(color.length === 7) {
+            let R = parseInt(color.substring(1,3),16), G = parseInt(color.substring(3,5),16), B = parseInt(color.substring(5,7),16);
+            R = parseInt(R * (100 - percent) / 100); G = parseInt(G * (100 - percent) / 100); B = parseInt(B * (100 - percent) / 100);
+            return `#${(R<255?R<10?'0'+R:R:255).toString(16)}${(G<255?G<10?'0'+G:G:255).toString(16)}${(B<255?B<10?'0'+B:B:255).toString(16)}`;
+        } return '#000'; 
+    }
+
+    function beginMatch() {
+        showScreen('gameScreen');
+        p1 = new Fighter(250, 1, matchP1);
+        p2 = new Fighter(750, -1, matchP2);
+        currentRound = 1; startRound();
+        if(gameLoopId) cancelAnimationFrame(gameLoopId);
+        lastTime = performance.now();
+        gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    function startRound() {
+        gameState = 'playing'; timeLeft = 90; p1.x = 250; p2.x = 750; p1.state = 'idle'; p2.state = 'idle'; p1.offsetX=0; p2.offsetX=0;
+        document.getElementById('overlayMessage').classList.remove('show');
+        showPopup(`РАУНД ${currentRound}`, 'gold');
+        updateHUD();
+    }
+
+    function checkHit(attacker) {
+        let defender = attacker === p1 ? p2 : p1;
+        let move = MOVES[attacker.currentAttack];
+        
+        let dist = Math.abs((attacker.x + attacker.offsetX) - (defender.x + defender.offsetX));
+        if(dist > move.range + 80) return; 
+
+        attacker.hitDetected = true; attacker.hitsLanded++;
+
+        if(defender.state === 'block') {
+            defender.hp -= (attacker.str * move.dmg) * 0.1; 
+            playSound('block'); defender.offsetX = 15 * attacker.side;
+            createParticles(defender.x, defender.y - 140, '#aaddff', 5);
+        } else {
+            let dmg = attacker.str * move.dmg;
+            let isCrit = Math.random() < 0.25;
+            if(isCrit) { dmg *= 1.8; cameraShake = 15; } 
+            else { cameraShake = 5; }
+            
+            defender.hp -= dmg; defender.state = 'hurt';
+            defender.animMax = 25; defender.animTimer = 25;
+            defender.offsetX = (isCrit ? 40 : 20) * attacker.side; 
+            playSound('hit');
+            
+            createParticles(defender.x, defender.y - (move.type === 'high' ? 160 : 60), 'red', isCrit ? 60 : 25);
+        }
+
+        if(defender.hp < 0) defender.hp = 0;
+        updateHUD();
+
+        if(defender.hp === 0) {
+            defender.state = 'ko'; defender.animMax = 60; defender.animTimer = 60;
+            cameraShake = 30; 
+            endMatch('KO', attacker === p1 ? p1 : p2);
+        }
+    }
+
+    function createParticles(x, y, color, count) {
+        for(let i=0; i<count; i++) {
+            particles.push({
+                x: x + (Math.random()*40-20), y: y + (Math.random()*40-20),
+                vx: (Math.random()*16 - 8), vy: (Math.random()*-15 - 5),
+                color: color, life: 1.0, grounded: false
+            });
+        }
+    }
+
+    function updateParticles() {
+        for(let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            if(!p.grounded) { p.x += p.vx; p.y += p.vy; p.vy += 1.0; if(p.y > 380) { p.y = 380 + Math.random()*20; p.grounded = true; } }
+            else if(p.color !== 'red') p.life -= 0.1; 
+            if(p.life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    function handleMovement() {
+        let m = moveDir;
+        if(keys.left) m = -1; if(keys.right) m = 1;
+        
+        if(m !== 0 && p1.state === 'idle') p1.x += m * (p1.spd * 0.5);
+
+        if(p2.state === 'idle' && gameState === 'playing') {
+            let dist = p2.x - p1.x;
+            if(dist > 140) p2.x -= p2.spd * 0.35; 
+            else if (dist < 80 && p1.state === 'attack') p2.x += p2.spd * 0.5; 
+            
+            if(Math.random() < (0.015 + p2.spd * 0.001)) {
+                if(p1.state === 'attack' && dist < 120 && Math.random() < 0.6) p2.doAction('block');
+                else if (dist < 150) {
+                    const attacks = ['jab', 'hook', 'uppercut', 'lowkick', 'highkick'];
+                    p2.doAction(attacks[Math.floor(Math.random() * attacks.length)]);
+                }
+            }
+        }
+
+        if(p1.x < 50) p1.x = 50;
+        if(p2.x > canvas.width - 50) p2.x = canvas.width - 50;
+        if(p1.x > p2.x - 80) p1.x = p2.x - 80; 
+    }
+
+    function handleSubmission() {
+        // AI случайные рывки
+        if(Math.random() < 0.08) subAiTarget = Math.random() * 80; // 0-80% чтобы не вылезать за края
+        subAiPos += (subAiTarget - subAiPos) * 0.08;
+
+        // Игрок двигает зону
+        let m = subMoveDir;
+        if(keys.left) m = -1; if(keys.right) m = 1;
+        subPlPos += m * 2;
+
+        // Ограничения
+        subPlPos = Math.max(0, Math.min(75, subPlPos)); // 75 = 100 - ширина ползунка(25)
+        subAiPos = Math.max(0, Math.min(80, subAiPos));
+
+        // Проверка пересечения (Игрок 25% ширины, ИИ 20% ширины)
+        // Красная зона покрывает синюю?
+        let plCenter = subPlPos + 12.5;
+        let aiCenter = subAiPos + 10;
+        
+        if(Math.abs(plCenter - aiCenter) < 12.5) { // Покрытие
+            subPlProg += 0.25;
+            document.getElementById('subPlBar').style.borderColor = "#fff";
+        } else {
+            subAiProg += 0.2; // ИИ убегает
+            document.getElementById('subPlBar').style.borderColor = "#ff1e1e";
+        }
+
+        document.getElementById('subPlBar').style.left = subPlPos + '%';
+        document.getElementById('subAiBar').style.left = subAiPos + '%';
+        document.getElementById('subPlProgText').innerText = Math.floor(subPlProg) + '%';
+        document.getElementById('subAiProgText').innerText = Math.floor(subAiProg) + '%';
+
+        if(subPlProg >= 100) {
+            document.getElementById('submissionMinigameOverlay').style.display = 'none';
+            playSound('break'); // Звук слома
+            p2.hp = 0; updateHUD();
+            endMatch('SUBMISSION', p1);
+        } else if (subAiProg >= 100) {
+            document.getElementById('submissionMinigameOverlay').style.display = 'none';
+            showPopup("ОН ВЫРВАЛСЯ!", "#ccc");
+            p1.x = 250; p2.x = 750;
+            p1.state = 'idle'; p2.state = 'idle';
+            gameState = 'playing';
+        }
+    }
+
+    function gameLoop(timestamp) {
+        if(gameState === 'init') return;
+        
+        if(timestamp - lastTime >= 1000 && gameState === 'playing') {
+            timeLeft--; lastTime = timestamp; updateHUD();
+            if(timeLeft <= 0) handleRoundEnd();
+        }
+
+        if(gameState === 'playing') { 
+            handleMovement(); p1.update(); p2.update(); 
+        } else if (gameState === 'submission') {
+            handleSubmission();
+        }
+
+        updateParticles();
+
+        ctx.save();
+        if(cameraShake > 0) { ctx.translate((Math.random()-0.5)*cameraShake, (Math.random()-0.5)*cameraShake); cameraShake -= 1; }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 3;
+        for(let i=0; i<canvas.width; i+=80) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i, 380); ctx.stroke(); }
+        for(let i=0; i<380; i+=80) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width, i); ctx.stroke(); }
+        
+        ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 380, canvas.width, canvas.height - 380);
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(0, 380); ctx.lineTo(canvas.width, 380); ctx.lineTo(canvas.width, 400); ctx.lineTo(0, 400); ctx.fill();
+
+        particles.forEach(p => { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.color==='red'?8:5, p.color==='red'?3:5); });
+        ctx.globalAlpha = 1.0;
+        
+        p1.draw(ctx); p2.draw(ctx);
+        ctx.restore();
+
+        gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    function updateHUD() {
+        document.getElementById('hpLeft').style.width = (p1.hp / p1.maxHp * 100) + '%';
+        document.getElementById('hpRight').style.width = (p2.hp / p2.maxHp * 100) + '%';
+        document.getElementById('roundDisplay').innerText = `РАУНД ${currentRound}/3`;
+        document.getElementById('timer').innerText = timeLeft;
+    }
+
+    function showPopup(text, color) {
+        const msg = document.getElementById('overlayMessage');
+        msg.innerText = text; msg.style.color = color; msg.style.textShadow = `0 0 20px ${color}`;
+        msg.classList.add('show');
+        setTimeout(() => msg.classList.remove('show'), 2000);
+    }
+
+    function handleRoundEnd() {
+        gameState = 'round_over';
+        if(currentRound < 3) {
+            showPopup(`КОНЕЦ РАУНДА ${currentRound}`, 'gold');
+            setTimeout(() => { currentRound++; startRound(); }, 3000);
+        } else {
+            let p1Score = (p1.hp / p1.maxHp) * 100 + p1.hitsLanded;
+            let p2Score = (p2.hp / p2.maxHp) * 100 + p2.hitsLanded;
+            endMatch('DECISION', p1Score >= p2Score ? p1 : p2);
+        }
+    }
+
+    function endMatch(method, winner) {
+        if(gameState === 'over') return;
+        gameState = 'over';
+        
+        let title = method === 'KO' ? 'НОКАУТ!' : (method === 'SUBMISSION' ? 'СЛОМАЛ РУКУ!' : 'КОНЕЦ БОЯ');
+        showPopup(title, 'red');
+        
+        setTimeout(() => {
+            showScreen('resultScreen');
+            const isPlayerWin = winner === p1;
+            document.getElementById('resultTitle').innerText = isPlayerWin ? "ВЫ ПОБЕДИЛИ!" : "ПОРАЖЕНИЕ";
+            document.getElementById('resultTitle').style.color = isPlayerWin ? "var(--primary)" : "#555";
+            
+            let methodText = method === 'KO' ? "Победа Нокаутом" : (method === 'SUBMISSION' ? "Победа Болевым" : "Победа Решением Судей");
+            document.getElementById('resultMethod').innerText = methodText;
+
+            const rBtn = document.getElementById('resultBtn');
+            if(isPlayerWin && isCareerMode) {
+                careerData.points += 2; careerData.level += 1;
+                localStorage.setItem('ufc4lite_career_v4', JSON.stringify(careerData));
+                rBtn.innerText = "В ХАБ"; rBtn.onclick = () => initCareerMenu();
+            } else {
+                rBtn.innerText = "Завершить"; rBtn.onclick = () => showScreen('menuScreen');
+            }
+        }, 3000);
+    }
+
+    function startMove(dir) { moveDir = dir; } function stopMove() { moveDir = 0; }
+    function playerAction(action) { if(gameState === 'playing') { initAudio(); p1.doAction(action); } }
+
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if(k === 'arrowleft') keys.left = true; if(k === 'arrowright') keys.right = true;
+        
+        if(gameState !== 'playing') return;
+        if(k === 'a') playerAction('jab'); if(k === 's') playerAction('hook'); if(k === 'd') playerAction('uppercut');
+        if(k === 'f') playerAction('lowkick'); if(k === 'g') playerAction('highkick'); if(k === 'h') playerAction('block');
+        if(k === 'w') playerTakedown();
+    });
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if(k === 'arrowleft') keys.left = false; if(k === 'arrowright') keys.right = false;
+    });
+
+    showScreen('menuScreen');
+</script>
+</body>
+</html>
